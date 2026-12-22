@@ -1,7 +1,7 @@
-# Laravel Rescue + Care
+# AgencyAppCare
 
 Health dashboard for agencies looking after older Laravel and CodeIgniter client apps.
-Phase 1 of AgencyCare: see every client app's health on one screen, get alerted when
+Phase 1: Laravel Rescue + Care for older Laravel and CodeIgniter apps, growing into full agency website care: see every client app's health on one screen, get alerted when
 something breaks, and send the client a white-label monthly care report.
 
 ## What it does
