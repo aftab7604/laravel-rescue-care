@@ -21,11 +21,22 @@ class ReportHealthCommand extends Command {
             'scheduler_last_run' => $this->schedulerLastRun(),
             'disk_used_percent' => ($diskTotal && $diskFree !== false) ? round((1 - $diskFree/$diskTotal)*100,1) : null,
             'db_ok' => $dbOk,
+            'packages' => $this->installedPackages(),
         ];
         $response = Http::timeout(10)->post(rtrim($endpoint,'/').'/api/connector', $payload);
         if ($response->successful()) { $this->info('Health report sent.'); return self::SUCCESS; }
         $this->error('AgencyAppCare rejected the report: '.$response->status());
         return self::FAILURE;
+    }
+    private function installedPackages(): array {
+        $lock = base_path('composer.lock');
+        if (!file_exists($lock)) return [];
+        $data = json_decode(file_get_contents($lock), true);
+        $packages = [];
+        foreach (($data['packages'] ?? []) as $package) {
+            if (!empty($package['name'])) $packages[$package['name']] = $package['version'] ?? null;
+        }
+        return $packages;
     }
     private function queueRunning(): ?bool {
         // Best-effort: a recently processed job or empty queue both look fine;
