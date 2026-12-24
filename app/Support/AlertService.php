@@ -20,7 +20,21 @@ class AlertService {
     }
     public static function sendFor(MonitoredApp $app): array {
         $problems = self::problemsFor($app);
-        if ($problems && $app->client->contact_email) Mail::to($app->client->contact_email)->send(new HealthAlert($app, $problems));
+        if (!$problems) {
+            // Healthy again: clear the signature so a recurrence alerts immediately.
+            if ($app->last_alert_signature) $app->update(['last_alert_signature' => null]);
+            return $problems;
+        }
+        if (!$app->client->contact_email) return $problems;
+        // Dedupe: the same set of problems alerts at most once a week,
+        // so a daily schedule does not spam the agency inbox.
+        $signature = hash('sha256', implode('|', $problems));
+        $recentlyAlerted = $app->last_alert_signature === $signature
+            && $app->last_alerted_at
+            && $app->last_alerted_at->gt(now()->subWeek());
+        if ($recentlyAlerted) return $problems;
+        Mail::to($app->client->contact_email)->send(new HealthAlert($app, $problems));
+        $app->update(['last_alerted_at' => now(), 'last_alert_signature' => $signature]);
         return $problems;
     }
 }
